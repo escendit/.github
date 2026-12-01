@@ -1,0 +1,81 @@
+name: Renovate config
+
+# No `paths` filter on purpose: a required check that is skipped by a path
+# filter stays pending forever. The job always runs and reports success, and
+# only does the (slow) validation when the shared preset actually changed.
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CONFIG_FILE: renovate-config.json
+  # renovate: datasource=npm depName=renovate
+  RENOVATE_VERSION: 45.6.6
+
+jobs:
+  validate:
+    name: Validate renovate-config.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check whether the preset changed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          WORKFLOW_FILE: .github/workflows/renovate-config.yml
+        run: |
+          if [ -z "$PR_NUMBER" ]; then
+            # merge_group and other non-PR events: always validate.
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Fetch first so an API failure fails the step (bash -e) instead of
+          # being read as "no match". Include previous_filename so renaming
+          # the preset away still triggers validation (and fails on the
+          # missing file).
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          # Also validate when this workflow changes, e.g. a RENOVATE_VERSION bump.
+          if grep -qxF -e "$CONFIG_FILE" -e "$WORKFLOW_FILE" <<< "$files"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "$CONFIG_FILE not changed in this pull request; skipping validation." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout
+        if: steps.changes.outputs.changed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Only the preset: keeps PR-controlled files such as .npmrc out of the workspace.
+          sparse-checkout: ${{ env.CONFIG_FILE }}
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Node.js
+        if: steps.changes.outputs.changed == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+
+      - name: Validate
+        if: steps.changes.outputs.changed == 'true'
+        # Run outside the workspace and pin the registry on the command line so
+        # no PR-controlled npm config can swap the validator package.
+        # --no-global: validate as a repository/preset config, not as a
+        #   self-hosted global config (the default for arbitrary file names).
+        # --strict: also fail when a config migration is needed (deprecated options).
+        working-directory: ${{ runner.temp }}
+        run: >-
+          npx --yes --registry=https://registry.npmjs.org/
+          --package "renovate@${RENOVATE_VERSION}"
+          -- renovate-config-validator --strict --no-global "$GITHUB_WORKSPACE/$CONFIG_FILE"
