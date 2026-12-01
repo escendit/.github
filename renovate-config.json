@@ -297,6 +297,18 @@
     {
       "matchUpdateTypes": ["patch"],
       "addLabels": ["patch"]
+    },
+
+    {
+      "description": "Automerge minor and patch updates once CI is green (excluding 0.x packages)",
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchCurrentVersion": "!/^v?0\\./",
+      "automerge": true
+    },
+    {
+      "description": "Automerge pin and digest updates once CI is green (version unchanged)",
+      "matchUpdateTypes": ["pin", "digest"],
+      "automerge": true
     }
   ],
 
