@@ -14,7 +14,7 @@
   "packageRules": [
     {
       "groupName": "dotnet container runtimes",
-      "matchPackagePatterns": ["mcr.microsoft.com/dotnet/**"],
+      "matchPackageNames": ["mcr.microsoft.com/dotnet/**"],
       "matchManagers": ["dockerfile"],
       "schedule": ["* * * * 0,6"],
       "labels": ["dependencies/containers"]
