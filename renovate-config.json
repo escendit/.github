@@ -2,7 +2,9 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    "customManagers:githubActionsVersions"
+    "customManagers:githubActionsVersions",
+    "helpers:pinGitHubActionDigests",
+    "docker:pinDigests"
   ],
 
   "schedule": ["* 22-23,0-6 * * *", "* * * * 0,6"],
@@ -11,6 +13,9 @@
   "automerge": false,
   "prCreation": "not-pending",
   "semanticCommits": "enabled",
+
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
 
   "packageRules": [
     {
@@ -308,14 +313,26 @@
     },
     {
       "description": "Automerge pin and digest updates once CI is green (version unchanged)",
-      "matchUpdateTypes": ["pin", "digest"],
+      "matchUpdateTypes": ["pin", "pinDigest", "digest"],
       "automerge": true
+    },
+
+    {
+      "description": "Skip the release-age cooldown for first-party Escendit packages, actions and reusable workflows",
+      "matchPackageNames": ["Escendit.*", "escendit/**"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Only Docker Hub reports release timestamps; don't hold images from other registries (mcr.microsoft.com, ghcr.io, ...) pending forever",
+      "matchDatasources": ["docker"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     }
   ],
 
   "vulnerabilityAlerts": {
     "labels": ["security"],
     "automerge": true,
+    "minimumReleaseAge": null,
     "assignees": [
       "@snovak7"
     ]
