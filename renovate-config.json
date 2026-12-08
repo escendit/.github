@@ -330,6 +330,7 @@
   ],
 
   "vulnerabilityAlerts": {
+    "semanticCommitType": "fix",
     "labels": ["security"],
     "automerge": true,
     "minimumReleaseAge": null,
