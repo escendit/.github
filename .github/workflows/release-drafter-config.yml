@@ -53,6 +53,18 @@ jobs:
             echo "$CONFIG_FILE not changed in this pull request; skipping validation." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # A missing config must fail: consumers would silently lose the shared
+      # categories and version rules. GITHUB_SHA is the merge commit for PRs.
+      - name: Check that the config exists
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_FILE?ref=$GITHUB_SHA" --silent; then
+            echo "::error file=$CONFIG_FILE::$CONFIG_FILE is missing at $GITHUB_SHA"
+            exit 1
+          fi
+
       # In the repository that triggered the workflow, Release Drafter loads the
       # config from the current ref (here: the PR merge ref), so this checks the
       # proposed file with the real v8 parser. Schema errors and removed template

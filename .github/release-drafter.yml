@@ -3,8 +3,9 @@ tag-template: "v$RESOLVED_VERSION"
 # $CHANGE_AUTHORS renders each author with the default change-author-template
 # ($AUTHOR_MENTION), so this reads "- Title by @user (#42)". Co-authors are listed too.
 change-template: "- $CHANGE_TITLE by $CHANGE_AUTHORS ($CHANGE_REFERENCE)"
-# Escape Markdown characters in titles so they render literally.
-change-title-escapes: '\<*_&'
+# Escape Markdown characters in titles so they render literally. [ and ] stop a
+# title from rendering as a link or image. Backticks stay so `code` still works.
+change-title-escapes: '\<*_&[]'
 no-changes-template: "- No changes"
 
 prerelease: true
