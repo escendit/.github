@@ -316,6 +316,14 @@
       "matchUpdateTypes": ["pin", "pinDigest", "digest"],
       "automerge": true
     },
+    {
+      "description": "Aspire.Hosting.Rust is a pinned prerelease (escendit/platform ADR 0003): its own PR, human review, never auto-merged. Must stay after the automerge rules and the Aspire groups. Remove together with the ADR 0003 exception once escendit/platform is on a stable version",
+      "matchDatasources": ["nuget"],
+      "matchPackageNames": ["Aspire.Hosting.Rust"],
+      "groupName": null,
+      "automerge": false,
+      "addLabels": ["prerelease"]
+    },
 
     {
       "description": "Skip the release-age cooldown for first-party Escendit packages, actions and reusable workflows",
