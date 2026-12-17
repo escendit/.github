@@ -326,6 +326,16 @@
     },
 
     {
+      "description": "Release Drafter majors can change the config schema read from escendit/.github (v8 broke it, escendit/.github#19). Group the action and its autolabeler, and hold the PR until approved on the Dependency Dashboard so the shared config can be migrated first",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["release-drafter/release-drafter", "release-drafter/release-drafter/**"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Release Drafter next",
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+
+    {
       "description": "Skip the release-age cooldown for first-party Escendit packages, actions and reusable workflows",
       "matchPackageNames": ["Escendit.*", "escendit/**"],
       "minimumReleaseAge": null
