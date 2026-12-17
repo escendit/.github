@@ -1,0 +1,73 @@
+name: Release Drafter config
+
+# Every escendit repository without its own .github/release-drafter.yml reads
+# the shared one from this repository, so a broken change breaks all of them.
+# This dry-runs Release Drafter against the proposed config before it merges.
+#
+# No `paths` filter on purpose: a required check that is skipped by a path
+# filter stays pending forever. The job always runs and reports success, and
+# only does the dry run when the config or this workflow changed.
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CONFIG_FILE: .github/release-drafter.yml
+
+jobs:
+  validate:
+    name: Validate release-drafter.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check whether the config changed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          WORKFLOW_FILE: .github/workflows/release-drafter-config.yml
+        run: |
+          if [ -z "$PR_NUMBER" ]; then
+            # merge_group and other non-PR events: always validate.
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Fetch first so an API failure fails the step (bash -e) instead of
+          # being read as "no match". Include previous_filename so renaming
+          # the config away still triggers validation (and fails on the
+          # missing file).
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          if grep -qxF -e "$CONFIG_FILE" -e "$WORKFLOW_FILE" <<< "$files"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "$CONFIG_FILE not changed in this pull request; skipping validation." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # In the repository that triggered the workflow, Release Drafter loads the
+      # config from the current ref (here: the PR merge ref), so this checks the
+      # proposed file with the real v8 parser. Schema errors and removed template
+      # variables fail the step; deprecations show up as annotations.
+      - name: Dry-run Release Drafter (stable draft)
+        if: steps.changes.outputs.changed == 'true'
+        uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
+        with:
+          dry-run: true
+          prerelease: false
+
+      - name: Dry-run Release Drafter (prerelease draft)
+        if: steps.changes.outputs.changed == 'true'
+        uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
+        with:
+          dry-run: true
+          prerelease: true
+          prerelease-identifier: rc
